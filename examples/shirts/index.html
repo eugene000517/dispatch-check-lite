@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>주문·출고 CSV 대조 | 티셔츠 20장, 서로 다른 4행 · Dispatch Check</title>
+<meta name="description" content="주문도 출고도 20장인데 왜 4행이 다를까요? 가상 주문 3건을 직접 비교하고 예제 CSV 두 개로 Dispatch Check Lite 1.1을 무료로 써 보세요.">
+<style>
+*{box-sizing:border-box}
+:root{--paper:#f8f7f1;--ink:#132743;--quiet:#485b71;--rule:#c8cfcf;--blue:#164dc6;--sky:#afd3ff;--lime:#d6f799;--peach:#ffc4a2}
+body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.65 "Segoe UI","Apple SD Gothic Neo","Malgun Gothic",Arial,sans-serif;word-break:keep-all;overflow-wrap:anywhere;letter-spacing:-.025em;font-variant-numeric:tabular-nums}
+:lang(en){word-break:normal;letter-spacing:normal}
+h1,h2,h3,p{margin:0}
+a{color:inherit;text-underline-offset:.23em}
+button,summary{cursor:pointer}
+button{border:0;background:none;color:inherit;padding:0;font:inherit;letter-spacing:inherit}
+button,a,summary{touch-action:manipulation}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #e56129;outline-offset:3px}
+header,footer,section{width:min(1120px,90%);margin:auto}
+header,.brand,.line,.controls,.actions,.download,.ticket-end{display:flex;align-items:center}
+header,.line,.ticket-end{justify-content:space-between}
+header{padding:12px 0;border-bottom:2px solid}
+.brand{gap:8px;font:800 clamp(17px,4.9vw,23px)/1 Arial,sans-serif;letter-spacing:-.05em}
+.brand svg{width:1.46em;height:1.46em}
+.langs{gap:3px}
+.langs button{min-height:44px;font-size:13px;padding:0 7px;color:var(--quiet)}
+.langs [aria-pressed=true]{text-decoration:underline 2px var(--blue);text-underline-offset:6px;color:var(--blue);font-weight:750}
+.intro,.study,.editions{display:grid;gap:28px;align-items:center}
+.intro{padding:32px 0 38px}
+.small{font-size:14px;line-height:1.65;color:var(--quiet)}
+.kicker{display:flex;align-items:center;gap:10px;color:var(--blue);font-size:14px;font-weight:bold}
+.kicker:before{content:"";width:28px;height:3px;background:currentColor}
+h1{font-size:clamp(38px,10.9vw,68px);line-height:1.11;letter-spacing:-.068em;margin:.33em 0;font-weight:850}
+h1:lang(en){font:800 clamp(39px,12vw,76px)/1.02 Arial,sans-serif;letter-spacing:-.055em}
+h1 strong{color:var(--blue);font-weight:inherit}
+.intro p{max-width:29em;color:var(--quiet)}
+.actions{gap:10px 19px;flex-wrap:wrap;margin-top:22px;font-size:15px;font-weight:700}
+.action,.download{min-height:48px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;gap:.6em;line-height:1.4;border-radius:6px;font-weight:700;padding:12px 17px}
+.action{background:var(--blue);color:white}
+.plain{display:inline-flex;min-height:44px;align-items:center;gap:6px}
+.action:hover,.download:hover{background:#0f398f;color:white}
+.plain:hover,summary:hover{color:var(--blue)}
+.ticket{--pad:clamp(16px,4.8vw,35px);min-width:0;position:relative;padding:var(--pad);background:var(--ink);color:white;border-radius:13px}
+.ticket .line:first-child{margin-bottom:19px}
+.ticket h2{font-size:17px;letter-spacing:-.025em}
+.chooser{border:1px solid #668099;padding:3px;gap:2px;border-radius:8px}
+.chooser button{min-width:39px;min-height:39px;font:bold 17px/1 Arial,sans-serif;border-radius:5px}
+.chooser button:hover{box-shadow:inset 0 0 0 1px white}
+.chooser [aria-pressed=true]{color:var(--ink);background:var(--lime)}
+.rack-label{display:flex;gap:10px;align-items:center;font-size:14px;color:#c4d5eb;font-weight:500}
+.rack-label:before{content:"";flex:1;height:1px;background:#49617c}
+.rack-label b{order:-1;color:white;font-size:16px}
+.rack{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:clamp(2px,.65vw,6px);margin:8px 0 16px}
+.tee{width:100%;height:auto;display:block;fill:var(--sky)}
+.tee.medium{fill:var(--lime)}
+.tee text{fill:var(--ink);font:bold 20px Arial,sans-serif}
+.tee .seams{stroke:var(--ink);stroke-width:1.4;fill:none;opacity:.55}
+.tee .mark{display:none}
+.tee.changed .mark{display:block;fill:var(--peach)}
+.ticket-end{position:relative;gap:8px;border-top:1px dashed #77879e;margin-top:14px;padding-top:18px;font-weight:bold;font-size:clamp(15px,4.3vw,19px)}
+.ticket-end:before,.ticket-end:after{content:"";position:absolute;width:16px;height:16px;border-radius:50%;background:var(--paper);top:-8px}
+.ticket-end:before{left:calc(-8px - var(--pad))}
+.ticket-end:after{right:calc(-8px - var(--pad))}
+.ticket-end b{color:var(--peach)}
+.study,.versions{border-top:2px solid;padding:36px 0}
+.study{align-items:start}
+h2{font-size:clamp(24px,5.6vw,32px);letter-spacing:-.048em;line-height:1.28}
+.study p,.versions p{margin-top:10px}
+.groups{gap:2px;border-bottom:1px solid var(--ink);margin:14px 0 0}
+.groups button{flex:1 1 auto;min-height:49px;color:var(--quiet);font-size:clamp(13px,3.5vw,15px);font-weight:650;padding:5px 1px}
+.groups button:hover{background:#e6edf7}
+.groups [aria-pressed=true]{color:var(--blue);box-shadow:inset 0 -4px var(--blue)}
+table{width:100%;border-collapse:collapse;table-layout:fixed;text-align:center;line-height:1.45}
+th,td{border-bottom:1px solid var(--rule);padding:8px 1px}
+thead th{color:var(--quiet);font-size:clamp(12px,3.1vw,14px);font-weight:600}
+th:first-child{width:30%}
+td:last-child,th:last-child{width:28%}
+td:last-child{font-size:14px;font-weight:bold}
+.under{background:#fbe1d2;color:#8b320c}
+.over{background:#dfeaff;color:#103f98}
+.match{color:var(--quiet)}
+.result{font-weight:750;min-height:1.7em;color:var(--blue)}
+.sample{border-left:4px solid var(--blue);padding-left:18px}
+.sample .small{margin:14px 0}
+.sample,.edition{scroll-margin-top:25px}
+.files{display:flex;flex-wrap:wrap;gap:9px;margin:19px 0}
+.download{border:1px solid;font-size:15px;padding:10px 13px}
+.download svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8}
+.editions{align-items:stretch;gap:15px;margin-top:24px}
+.edition{display:flex;flex-direction:column;align-items:stretch;background:white;border:1px solid var(--rule);border-radius:10px;padding:clamp(20px,4vw,32px)}
+.edition .line{flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.edition h3{font-size:23px;line-height:1.25;letter-spacing:-.03em}
+.price{color:var(--blue);font-size:18px;font-weight:750}
+.edition p{margin-bottom:12px}
+.edition .small{margin:0 0 21px}
+.edition .action{margin-top:auto;text-align:center}
+.paid{background:var(--ink);color:white;border-color:var(--ink)}
+.paid .price{color:var(--lime)}
+.paid .small{color:#cbdbef}
+.paid .action{background:var(--lime);color:var(--ink)}
+.paid .action:hover{background:white}
+details{padding:4px 0 10px;font-size:15px}
+summary{font-weight:bold;font-size:16px;line-height:1.45;padding:15px 0}
+details+details{border-top:1px solid var(--rule)}
+.versions details p{margin:0 0 14px;max-width:70ch}
+code{display:block;background:#e5eaf0;padding:14px;font:14px/1.6 Consolas,monospace;margin:12px 0;word-break:break-all}
+footer{border-top:1px solid var(--rule);padding:21px 0 35px}
+footer b{margin-right:10px}
+@media(min-width:760px){
+  .intro{grid-template-columns:.93fr 1.07fr;padding:clamp(45px,6vw,75px) 0;gap:4.5%}
+  h1,h1:lang(en){font-size:clamp(45px,5.65vw,72px)}
+  .intro p{font-size:clamp(16px,1.6vw,19px)}
+  .ticket{--pad:clamp(16px,2.5vw,35px)}
+  .ticket h2{font-size:21px}
+  .chooser button{min-width:46px;min-height:42px}
+  .rack{margin:12px 0 23px}
+  .study{grid-template-columns:1.4fr 1fr;gap:7%}
+  .sample{margin-top:5px;padding-left:24px}
+  .editions{grid-template-columns:1fr 1fr;gap:23px}
+  .study,.versions{padding:48px 0}
+  .langs button{padding:0 12px;font-size:15px}
+}
+@media(max-width:365px){.brand{gap:4px}.langs button{font-size:12px;padding:0 4px}.actions{gap:2px 10px;font-size:14px}.actions .action{padding:10px}.ticket h2{font-size:15px}.chooser button{min-width:34px}.rack-label{font-size:13px}.rack-label b{font-size:14px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 36 36" aria-hidden="true"><path fill="#164dc6" d="M2 11 11 2h23v32H2Z"/><path fill="none" stroke="#d6f799" stroke-width="4" d="m9 18 6 6L28 11"/></svg>
+    Dispatch Check
+  </div>
+  <div class="controls langs" role="group" aria-label="언어 / Language">
+    <button type="button" data-lang="ko" lang="ko" aria-pressed="true">한국어</button>
+    <button type="button" data-lang="en" lang="en" aria-pressed="false">English</button>
+  </div>
+</header>
+<main>
+  <section class="intro">
+    <div>
+      <div class="kicker" data-en="Order vs. shipment CSVs · Ad for our tool">주문·출고 CSV 대조 · 자사 상품 광고</div>
+      <h1><span data-en="20 shirts.">티셔츠 20장.</span><br><span data-en="Totals match.">합계는 같아도</span><br><strong data-en="4 rows differ.">4줄이 달라요.</strong></h1>
+      <p data-en="Every order total matches. So do the size totals. Switch between A, B and C to see which sizes differ.">주문별 합계도, 사이즈별 합계도 맞아요. 가상 주문 A, B, C를 눌러 어떤 사이즈가 다르게 출고됐는지 확인해 보세요.</p>
+      <div class="actions">
+        <a class="action" href="#sample"><span data-en="Get sample CSVs">무료 예제 CSV 받기</span><span aria-hidden="true">↓</span></a>
+        <a class="plain" href="#versions"><span data-en="Free vs. US$19">무료판과 $19 화면판 비교</span><span aria-hidden="true">↓</span></a>
+      </div>
+    </div>
+    <div class="ticket">
+      <div class="line">
+        <h2 id="orders" data-en="Sample order">가상 주문</h2>
+        <div class="controls chooser" role="group" aria-labelledby="orders">
+          <button type="button" data-order="A" aria-pressed="true">A</button>
+          <button type="button" data-order="B" aria-pressed="false">B</button>
+          <button type="button" data-order="C" aria-pressed="false">C</button>
+        </div>
+      </div>
+      <div aria-live="polite" aria-atomic="true">
+        <div class="rack-label"><b data-en="Ordered">주문</b><span id="ordered"></span></div>
+        <div id="ordersRack" class="rack" aria-hidden="true"></div>
+        <div class="rack-label"><b data-en="Shipped">출고</b><span id="shipped"></span></div>
+        <div id="shippedRack" class="rack" aria-hidden="true"></div>
+        <div class="ticket-end"><span id="current"></span><b id="difference"></b></div>
+      </div>
+      <noscript>주문 A에서 S가 5장 중 4장, M이 3장 중 4장 출고됐습니다. B는 반대이고 C는 일치합니다. 대조표와 언어 전환은 JavaScript를 켜야 동작합니다.</noscript>
+    </div>
+  </section>
+  <section class="study">
+    <div>
+      <h2 id="basis" data-en="What changes when you group the rows?">무엇을 기준으로 비교할까요?</h2>
+      <p class="small" data-en="Try order ID alone, then size alone. This sample uses size as the SKU for a single shirt style.">주문별, 사이즈별로 바꿔 보세요. 이 예제는 셔츠가 한 종류라 사이즈를 품번으로 씁니다.</p>
+      <div class="controls groups" role="group" aria-labelledby="basis">
+        <button type="button" data-mode="order" aria-pressed="false" data-en="By order">주문별</button>
+        <button type="button" data-mode="sku" aria-pressed="false" data-en="By size">사이즈별</button>
+        <button type="button" data-mode="pair" aria-pressed="true" data-en="Order × size">주문 × 사이즈</button>
+      </div>
+      <table aria-labelledby="basis">
+        <thead><tr><th scope="col" id="key"></th><th scope="col" data-en="Ordered">주문량</th><th scope="col" data-en="Shipped">출고량</th><th scope="col" data-en="Difference">차이</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <p id="result" class="result" role="status"></p>
+    </div>
+    <div id="sample" class="sample">
+      <h2 data-en="Try these two files for free">이 두 파일로 직접 해 보세요</h2>
+      <p data-en="A is short one S and has one extra M. B is the reverse. Both differences cancel out when you add up all the shirts.">A에서는 S가 한 장 부족하고 M이 한 장 많아요. B에서는 반대예요. 둘을 더하면 차이가 사라집니다.</p>
+      <div class="files">
+        <a class="download" download="shirt-orders.csv" href="data:text/csv;charset=utf-8,order,sku,qty%0D%0AA,S,5%0D%0AA,M,3%0D%0AB,S,2%0D%0AB,M,6%0D%0AC,S,3%0D%0AC,M,1%0D%0A">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1v12m-5-5 5 5 5-5M2 14v4h16v-4"/></svg>
+          <span data-en="Orders CSV">주문 CSV</span>
+        </a>
+        <a class="download" download="shirt-shipped.csv" href="data:text/csv;charset=utf-8,order,sku,qty%0D%0AA,S,4%0D%0AA,M,4%0D%0AB,S,3%0D%0AB,M,5%0D%0AC,S,3%0D%0AC,M,1%0D%0A">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1v12m-5-5 5 5 5-5M2 14v4h16v-4"/></svg>
+          <span data-en="Shipments CSV">출고 CSV</span>
+        </a>
+      </div>
+      <p class="small" data-en="Save both files together. The 24-unit sample in Lite is a separate exercise. This demo only uses fictional data and has no upload or tracking.">두 파일을 같은 폴더에 저장하세요. 무료판에 포함된 24개 예시는 별도 실습입니다. 이 데모는 가상 자료만 쓰며 파일 업로드와 방문 추적 기능이 없습니다.</p>
+      <a class="plain" href="#lite-how"><b data-en="Run this example with Lite">무료판 실행 방법 보기</b> ↓</a>
+    </div>
+  </section>
+  <section class="versions" id="versions">
+    <h2 data-en="Both editions flag the same four rows">무료판도 같은 4줄을 찾아냅니다</h2>
+    <p data-en="Choose Lite to check quantities. Choose the browser edition to hand off a filtered CSV to your team.">수량 확인은 무료판으로 충분합니다. 검토 목록을 골라 팀에 넘길 때는 화면판에서 CSV로 저장하세요.</p>
+    <div class="editions">
+      <article class="edition">
+        <div class="line"><h3>Dispatch Check Lite 1.1</h3><span class="price" data-en="Free">무료</span></div>
+        <p data-en="Compare two CSVs by order ID and SKU in the terminal. See shortages, excesses, repeated entries and source line numbers.">터미널에서 두 CSV를 주문번호와 품번별로 대조합니다. 부족·초과 수량, 반복 항목과 원본 행 번호를 확인할 수 있어요.</p>
+        <p class="small" data-en="Python 3.10+ · MIT license. The included Column Check helper prepares one table at a time.">Python 3.10 이상 · MIT 라이선스. 함께 제공하는 열 선택 도구는 표를 한 번에 하나씩 변환합니다.</p>
+        <a class="action" href="https://github.com/eugene000517/dispatch-check-lite/releases/tag/v1.1.0" target="_blank" rel="noopener noreferrer"><span data-en="Get Lite 1.1 on GitHub">GitHub에서 무료판 1.1 보기</span><span aria-hidden="true">↗</span></a>
+      </article>
+      <article class="edition paid">
+        <div class="line"><h3 data-en="PC browser edition 01.1">PC 화면판 01.1</h3><span class="price">US$19</span></div>
+        <p data-en="Select columns from both tables side by side. Export just the four rows to review or all six rows as a CSV. You can also print the results.">두 표의 열을 한 화면에서 지정하세요. 검토할 4줄만 골라 CSV로 저장하거나 전체 6줄을 저장할 수 있어요. 인쇄도 가능합니다.</p>
+        <p class="small" data-en="One-time purchase for internal use by one business. Offline desktop browser tool in English and Korean. Local currency may vary.">한 업체 내부 사용 · 일회 결제. PC 브라우저에서 한국어와 영어로 오프라인 실행합니다. 결제 화면은 현지 통화로 표시될 수 있어요.</p>
+        <a class="action" href="https://kyouj.gumroad.com/l/eugene-dispatch-check?utm_source=github&amp;utm_medium=offline_sample&amp;utm_campaign=shirts20" target="_blank" rel="noopener noreferrer"><span data-en="View US$19 edition on Gumroad">Gumroad에서 $19 화면판 보기</span><span aria-hidden="true">↗</span></a>
+      </article>
+    </div>
+    <details id="lite-how" open>
+      <summary data-en="How to run the shirt example with Lite">무료판에서 티셔츠 예제 실행하기</summary>
+      <p data-en="Extract dispatch-check-lite-1.1.zip from GitHub. Save both shirt CSVs next to dispatch_check.py. In a terminal in that folder, run the command below.">GitHub에서 dispatch-check-lite-1.1.zip을 받아 압축을 푸세요. 티셔츠 CSV 두 개를 dispatch_check.py 옆에 두고 그 폴더의 터미널에서 실행하세요.</p>
+      <code>python dispatch_check.py shirt-orders.csv shirt-shipped.csv</code>
+      <p data-en="Expect REVIEW and exit code 1. Two SHORT and two OVER lines appear. Matching order C is omitted.">REVIEW와 종료 코드 1이 나오면 정상입니다. SHORT 두 줄, OVER 두 줄이 표시되고 수량이 맞는 주문 C는 생략됩니다.</p>
+    </details>
+    <details>
+      <summary data-en="Browser edition file limits and license">화면판에서 열 수 있는 파일과 이용 조건</summary>
+      <p data-en="Extract the ZIP on a PC and open Dispatch Check.html. Paste a table or load UTF-8 CSV or TSV. XLSX files need conversion first. Each table requires headers, 1–5,000 data rows and no more than 60 columns. File limit 2 MB each.">PC에서 ZIP의 압축을 풀고 Dispatch Check.html을 여세요. 표를 붙여 넣거나 UTF-8 CSV·TSV를 엽니다. XLSX는 먼저 변환하세요. 표마다 제목 행과 자료 1~5,000행이 있어야 하고 최대 60열, 파일당 2MB까지 지원합니다.</p>
+      <p data-en="You can share reports generated from your data. Resale, redistribution, public hosting and offering the tool as a service are prohibited. Support subscriptions, updates and custom integrations are excluded.">자신의 자료로 만든 보고서는 공유할 수 있습니다. 도구와 문서의 재판매·재배포·공개 호스팅·서비스 제공은 허용되지 않습니다. 지원 구독, 업데이트, 맞춤 연동은 포함되지 않습니다.</p>
+    </details>
+    <p class="small" data-en="Use the same cutoff and units. Set aside returns and cancellations. Verify the order ID, SKU and actual shipped quantity against the original records. A discrepancy alone cannot confirm a shipping error.">마감 시각과 수량 단위를 맞추고 취소·반품은 분리하세요. 주문번호, 품번과 실제 발송수량 열을 원본과 대조하세요. 수량 차이만으로 실제 오배송을 확정할 수 없습니다.</p>
+  </section>
+</main>
+<footer class="small"><b>Eugene Tools</b><span data-en="We sell Dispatch Check. This ad uses fictional orders and was made with AI assistance. The Gumroad link includes a campaign label shared by all visitors.">Dispatch Check 판매자의 자사 상품 광고입니다. 가상 주문을 사용했으며 AI의 도움을 받아 제작했습니다. Gumroad 링크에는 모두에게 같은 캠페인 표시가 붙습니다.</span></footer>
+
+<template id="shirt">
+  <svg class="tee" viewBox="0 0 52 56" aria-hidden="true">
+    <path d="M18 2c1 7 15 7 16 0l9 4 9 12-9 6-4-5v27H13V19l-4 5-9-6L9 6Z"/>
+    <path class="seams" d="M15 3c2 10 20 10 22 0M13 42h26M3 15l9 6m28 0 9-6"/>
+    <text x="26" y="34" text-anchor="middle"></text>
+    <rect class="mark" x="12" y="50" width="28" height="5" rx="2"/>
+  </svg>
+</template>
+<script>
+(() => {
+  'use strict';
+  const byId = id => document.getElementById(id);
+  const all = selector => Array.from(document.querySelectorAll(selector));
+  const copy = all('[data-en]').map(el => [el, el.textContent, el.dataset.en]);
+  const koreanTitle = document.title;
+  const readSample = link => decodeURIComponent(link.getAttribute('href').split('utf-8,')[1])
+    .trim().split(/\r?\n/).slice(1).map(line => {
+      const [order, sku, qty] = line.split(',');
+      return {order, sku, qty: Number(qty)};
+    });
+  const [orders, shipments] = all('a[download]').map(readSample);
+  const state = {lang: 'ko', order: 'A', mode: 'pair'};
+  const t = (ko, en) => state.lang === 'ko' ? ko : en;
+  function grouped(mode) {
+    const rows = new Map();
+    [orders, shipments].forEach((records, i) => {
+      for (const item of records) {
+        const key = mode === 'pair' ? item.order + ' · ' + item.sku : item[mode];
+        if (!rows.has(key)) rows.set(key, [0, 0]);
+        rows.get(key)[i] += item.qty;
+      }
+    });
+    return rows;
+  }
+  function sizes(records) {
+    return records.filter(r => r.order === state.order)
+      .flatMap(r => Array(r.qty).fill(r.sku)).sort().reverse();
+  }
+  function drawShirts(ordered, shipped) {
+    [ordered, shipped].forEach((items, idx) => {
+      const countS = items.filter(x => x === 'S').length;
+      const total = items.length;
+      byId(idx ? 'shipped' : 'ordered').textContent =
+        'S × ' + countS + '　M × ' + (total - countS) + t('　총 ' + total + '장', '　' + total + ' total');
+      const rack = byId(idx ? 'shippedRack' : 'ordersRack');
+      rack.replaceChildren();
+      items.forEach((size, i) => {
+        const shirt = byId('shirt').content.firstElementChild.cloneNode(true);
+        if (size === 'M') shirt.classList.add('medium');
+        if (ordered[i] !== shipped[i]) shirt.classList.add('changed');
+        shirt.querySelector('text').textContent = size;
+        rack.append(shirt);
+      });
+    });
+    const changes = ['S','M'].map(size => {
+      const delta = shipped.filter(s => s === size).length - ordered.filter(s => s === size).length;
+      if (!delta) return '';
+      return size + ' ' + Math.abs(delta) + (delta > 0 ? t('장 초과',' extra') : t('장 부족',' short'));
+    }).filter(Boolean);
+    byId('current').textContent = t('주문 ', 'Order ') + state.order;
+    byId('difference').textContent = changes.join(' · ') || t('두 사이즈 모두 일치','Both sizes match');
+  }
+  function drawTable() {
+    const rows = grouped(state.mode);
+    byId('key').textContent = {order:t('주문','Order'),sku:t('사이즈','Size'),pair:t('주문 × 사이즈','Order × size')}[state.mode];
+    const body = byId('rows');
+    body.replaceChildren();
+    let short = 0, over = 0, flagged = 0;
+    for (const [key, [a,b]] of rows) {
+      const delta = b - a;
+      if (delta) flagged++;
+      short += Math.max(0,-delta);
+      over += Math.max(0,delta);
+      const tr = document.createElement('tr');
+      const result = delta > 0 ? '+' + delta + t(' 초과',' over') :
+                     delta < 0 ? '−' + Math.abs(delta) + t(' 부족',' short') : t('일치','Match');
+      [key, a, b, result].forEach((value, index) => {
+        const cell = document.createElement(index ? 'td' : 'th');
+        if (!index) cell.scope = 'row';
+        if (index === 3) cell.className = delta > 0 ? 'over' : delta < 0 ? 'under' : 'match';
+        cell.textContent = value;
+        tr.append(cell);
+      });
+      body.append(tr);
+    }
+    byId('result').textContent = flagged ?
+      t(rows.size + '행 중 ' + flagged + '행 검토 · 부족 ' + short + '장 · 초과 ' + over + '장',
+        flagged + ' of ' + rows.size + ' rows to review · ' + short + ' short · ' + over + ' over') :
+      t('모두 일치해요. 주문 × 사이즈로 다시 보세요.', 'All totals match. Try Order × size.');
+  }
+  function render(change = 'lang') {
+    if (change === 'lang') {
+      document.documentElement.lang = state.lang;
+      document.title = t(koreanTitle,'Order vs. shipment CSVs | 20 shirts, 4 mismatched rows · Dispatch Check');
+      for (const [el, ko, en] of copy) el.textContent = t(ko,en);
+    }
+    for (const key of Object.keys(state)) {
+      for (const button of all('button[data-' + key + ']')) {
+        button.setAttribute('aria-pressed', String(state[key] === button.dataset[key]));
+      }
+    }
+    if (change !== 'mode') drawShirts(sizes(orders), sizes(shipments));
+    if (change !== 'order') drawTable();
+  }
+  for (const key of Object.keys(state)) {
+    for (const button of all('button[data-' + key + ']')) {
+      button.addEventListener('click', () => {
+        state[key] = button.dataset[key];
+        render(key);
+      });
+    }
+  }
+  document.querySelector('a[href="#lite-how"]').addEventListener('click', () => { byId('lite-how').open = true; });
+  render();
+})();
+</script>
+</body>
+</html>

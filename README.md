@@ -2,6 +2,8 @@
 
 주문·출고 수량 대조 도구 · Local order and dispatch checks · Python 3.10+ · MIT
 
+**[티셔츠 20장 실습 · Try the 20-shirt puzzle](examples/shirts/)**　주문별 합계와 사이즈별 합계가 모두 맞는데 어떤 주문을 다시 봐야 할까요? Check three orders here on GitHub. Reveal the answer or download the offline demo.
+
 **The grand total can be right while two SKUs are wrong.** This small command-line tool checks each order and SKU, then shows the source lines behind mismatches and repeated entries. No dependencies outside the Python standard library. There is no sign-up or network request.
 
 주문 24개와 출고 24개가 일치하는 예시입니다. 차 종류는 세 개 덜 나가고 컵은 세 개 더 나갔습니다. 가방은 두 줄로 출고되어 분할 처리 여부를 확인해야 합니다. 예시 CSV 두 개를 바꿔 직접 시험할 수 있습니다.
