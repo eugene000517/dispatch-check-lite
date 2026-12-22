@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>Column Check · Eugene Tools</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f4ee;color:#1d302d;font:16px/1.6 "Segoe UI","Malgun Gothic",sans-serif;word-break:keep-all}main{width:min(1100px,93%);margin:auto;padding:28px 0 55px}header,.line,.buttons{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{border-bottom:1px solid #afbbb3;padding-bottom:17px}header strong{font-size:13px;letter-spacing:2px}.mark{display:inline-block;vertical-align:middle;margin-right:14px;background:linear-gradient(90deg,#134b44 30%,transparent 30% 35%,#148d71 35% 65%,transparent 65% 70%,#f8ae4c 70%);width:31px;height:24px}
+h1{font:600 clamp(30px,5vw,50px)/1.12 "Segoe UI","Malgun Gothic",sans-serif;letter-spacing:-.045em;margin:.55em 0 .25em}h2{font-size:19px;letter-spacing:-.02em;margin:0}p{margin:9px 0 18px}small,footer,.sub{color:#53645f;font-size:14px}section{background:white;border:1px solid #d4d9d3;padding:clamp(16px,2.5vw,28px);border-radius:14px}section+section{margin-top:12px}button,select,textarea{font:inherit;color:inherit;background:white;border:1px solid #99a9a2;border-radius:7px;max-width:100%}button,select{padding:9px 14px;min-height:44px;cursor:pointer}button:enabled:hover{box-shadow:0 0 0 2px #2b7a68}button:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #ca7900;outline-offset:2px}button.main{background:#124d43;border-color:#124d43;color:#fff;font-weight:650}button:disabled,select:disabled{cursor:default;opacity:.45}textarea{display:block;resize:vertical;white-space:pre;width:100%;border:1px solid #bec9c2;padding:14px;background:#f7f9f8;font:15px/1.75 Consolas,monospace;tab-size:15;margin:16px 0 10px}
+#roles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:13px;margin:16px 0}select{display:block;width:100%;margin:6px 0 0;padding-left:10px}label{font-weight:600;font-size:15px}#roles label{min-width:0}.flag{color:#824508;background:#fff4d8;padding:10px 14px;border-radius:6px;margin:12px 0}.flag.good{background:#e1f4ee;color:#0c5042}.grid{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td,th{text-align:left;padding:8px 12px;border-bottom:1px solid #dce1db;overflow-wrap:anywhere}th{background:#f0f3ef}tr :last-child{text-align:right}footer{padding:18px 2px}.choice{margin:16px 0}input{height:20px;width:20px;vertical-align:middle;accent-color:#145548}.buttons{justify-content:flex-start}#download{display:block;width:100%;margin-top:14px}.hidden,[hidden]{display:none!important}
+</style>
+</head>
+<body><main>
+<header><strong><span class="mark"></span>EUGENE TOOLS　/　LITE</strong><button type="button" id="lang">English</button></header>
+<h1 id="headline"></h1><p id="lead"></p>
+<section><div class="line"><h2><label for="data" id="paste"></label></h2><div class="buttons"><button id="sample"></button><button id="reset"></button></div></div>
+<textarea id="data" rows="5" autocomplete="off" spellcheck="false" autocorrect="off"></textarea>
+<div class="sub" id="help"></div></section>
+<section><div class="line"><h2 id="choose"></h2><label><span id="sideLabel"></span><select id="side"><option value="order"></option><option value="ship"></option></select></label></div>
+<div id="roles"><label><span id="ord"></span><select id="id1"></select></label><label><span id="sku"></span><select id="id2"></select></label><label><span id="qty"></span><select id="id3"></select></label></div>
+<div class="flag" id="check" role="status"></div><div class="grid"><table id="preview" hidden></table></div>
+<label class="choice"><input type="checkbox" id="confirm" disabled> <span id="agree"></span></label><button class="main" type="button" id="download" disabled></button>
+<small id="limit"></small></section><footer id="foot"></footer>
+</main>
+<script>
+'use strict';
+const messages={
+ headline:['출고 열을 먼저 확인하세요','Pick the right quantity first'],
+ lead:['엑셀 표 한 장에서 주문번호·품목·수량만 골라 표준 CSV로 만듭니다. 가상 예시에서 주문 8개와 출고 3개를 구분해 보세요.','Turn one spreadsheet selection into a three-column CSV. Try the sample and spot the difference between 8 ordered and 3 shipped.'],
+ paste:['01　제목 행과 함께 붙여넣기','01　Paste a table with headers'],sample:['예시 넣기','Load example'],reset:['비우기','Clear'],
+ help:['탭으로 구분한 표 1~5,000행, 3~60열, UTF-8 기준 2MB 이하. 개인정보는 붙여넣지 마세요.','Use tab-separated text with 1–5,000 data rows, 3–60 columns and up to 2 MB in UTF-8. Leave out personal data.'],
+ choose:['02　출력 파일과 열 선택','02　Choose a file type and columns'],sideLabel:['어떤 표를 만들까요?','Output table'],ord:['주문번호','Order ID'],sku:['품목 코드','SKU'],qty:['수량','Quantity'],
+ order:['주문표','Orders'],ship:['출고표','Shipments'],pick:['직접 선택','Choose a column'],empty:['표를 붙여넣거나 예시를 불러오세요.','Paste data or load the example.'],
+ bad:['표의 행·열·용량 또는 제목을 확인하세요. 빈 제목, 중복 제목, 따옴표와 셀 안의 줄바꿈은 허용하지 않습니다.','Check size, column count and headers. Blank or repeated headers, quotes and multi-line cells are not supported.'],
+ arity:['열 개수가 다른 행','Unexpected column count on line'],select:['세 칸을 각각 선택하세요. 수량을 자동 추정하지 않습니다.','Choose all three columns. Quantities are never guessed.'],distinct:['서로 다른 열을 세 개 골라 주세요.','Use three different columns.'],
+ wrong:['반대편 수량 또는 금액 열로 보입니다. 원본을 확인해 주세요.','This looks like the opposite quantity or a price. Check the source.'],
+ invalid:['코드 또는 수량 오류가 있는 원본 행','Check the codes or quantity on source line'],
+ agree:['표의 종류와 실제 수량 열, 단위를 원본과 대조했습니다.','I verified the table, quantity column and units against the source.'],
+ limit:['미리보기는 첫 5행입니다. 수량은 1~999999999의 정수만 가능합니다. 코드는 96자 이내이며 수식·지수 표기를 거부합니다. 원래 코드가 숫자로 변환되면 원본에서 다시 복사하세요.','Preview shows up to five rows. Use quantities from 1 to 999999999 and codes up to 96 characters. Formula-like or scientific notation codes are blocked. Recopy codes altered by spreadsheet formatting.'],
+ foot:['Column Check 1.0　·　오프라인 처리　·　주문표와 출고표를 각각 저장한 뒤 Dispatch Check Lite로 대조하세요. 단위 변환, 중복 제거, 실제 배송 확인은 하지 않습니다.','Column Check 1.0　·　Offline processing　·　Export both files separately, then compare in Dispatch Check Lite. No unit conversion, deduplication or delivery verification.']
+};
+const demo='Order ID\tSKU\tOrdered Qty\tShipped Qty\nPO-108\t007-B\t8\t3\nPO-108\tBOX\t4\t4\nPO-109\tKIT\t6\t6';
+function norm(v){return v.normalize('NFKC').trim().toLowerCase()}
+function parse(raw){
+ if(!raw.trim())throw ['empty'];
+ if(new TextEncoder().encode(raw).length>2000000||raw.includes('"'))throw ['bad'];
+ const data=raw.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n').replace(/\n$/,'').split('\n').map(r=>r.split('\t'));
+ const h=data[0];if(data.length<2||data.length>5001||h.length<3||h.length>60||new Set(h.map(norm)).size!==h.length||h.some(v=>!norm(v)||v.length>96||/[\p{C}]/u.test(v)))throw ['bad'];
+ for(let i=1;i<data.length;i++)if(data[i].length!==h.length)throw ['arity',i+1];
+ return data;
+}
+function make(data,fields,side){
+ if(fields.length!==3||fields.some(i=>!Number.isInteger(i)||i<0||i>=data[0].length))throw ['select'];
+ if(new Set(fields).size!==3)throw ['distinct'];
+ const hdr=norm(data[0][fields[2]]).replace(/[^\p{L}]/gu,'');
+ if(/price|amount|금액|단가|총액|반품|취소|return|환불/.test(hdr)||(side==='ship'?/주문|발주|요청|order|request/:/출고|발송|실출|배송|shipp|dispatch|fulfill/).test(hdr))throw ['wrong'];
+ const rows=[],keys=new Set();let total=0,dupes=0;
+ function code(v){const t=norm(v);return t&&v.length<=96&&!/[\p{C}\p{Zl}\p{Zp}]/u.test(v)&&!/^[-+@=−]/.test(t)&&!/^(\d+([.,]\d*)?|[.,]\d+)e[+-]?\d+$/i.test(t)}
+ for(let i=1;i<data.length;i++){
+  let [o,s,n]=fields.map(f=>data[i][f].trim());
+  if(!code(o)||!code(s)||!/^[1-9][0-9]{0,8}$/.test(n))throw ['invalid',i+1];
+  const key=JSON.stringify([o,s]);if(keys.has(key))dupes++;keys.add(key);
+  rows.push([o,s,n]);total+=Number(n);
+ }
+ return {rows,total,dupes};
+}
+function csv(rows){return 'order,sku,qty\r\n'+rows.map(r=>r.map(s=>s.includes(',')?'"'+s+'"':s).join(',')).join('\r\n')+'\r\n'}
+const $=id=>document.getElementById(id);
+let en=0,ready=null,cache=null;
+const t=k=>messages[k][en],selectors=['id1','id2','id3'].map($);
+function invalidate(){$('download').disabled=true;$('confirm').checked=false;$('confirm').disabled=true;ready=null;$('preview').replaceChildren();$('preview').hidden=true;$('check').className='flag'}
+function warn(err){$('check').textContent=(messages[err[0]]?t(err[0]):t('bad'))+(err[1]?' '+err[1]:'')}
+function review(){
+ invalidate();if(!cache)return;
+ try{
+ const fields=selectors.map(s=>s.value===''?-1:Number(s.value)),side=$('side').value;
+ const r=make(cache,fields,side);
+ const table=$('preview');table.hidden=false;
+ for(const [i,row] of [['order','sku','qty'],...r.rows.slice(0,5)].entries()){
+  let tr=document.createElement('tr');for(const v of row){let cell=document.createElement(i?'td':'th');cell.textContent=v;tr.append(cell)}table.append(tr);
+ }
+ $('check').textContent=t(side)+' · '+cache[0][fields[2]]+' · '+(en?r.rows.length+' rows · '+r.total+' units · '+r.dupes+' repeat rows':r.rows.length+'행 · 합계 '+r.total+'개 · 반복 행 '+r.dupes+'개');
+ $('check').className='flag good';ready={r,side};$('confirm').disabled=false
+ }catch(e){warn(e)}
+}
+function reload(){
+ invalidate();cache=null;
+ for(const el of selectors){el.replaceChildren(new Option(t('pick'),''));el.disabled=true}
+ try{cache=parse($('data').value);for(const el of selectors){el.disabled=false;cache[0].forEach((x,i)=>el.add(new Option((i+1)+' · '+x,String(i))))}review()}catch(e){warn(e)}
+}
+function paint(){
+ document.documentElement.lang=en?'en':'ko';$('lang').textContent=en?'한국어':'English';
+ for(const k of Object.keys(messages))if($(k))$(k).textContent=t(k);
+ $('side').options[0].textContent=t('order');$('side').options[1].textContent=t('ship');
+ $('download').textContent=(en?'Save ':'CSV 저장　')+($('side').value==='ship'?'dispatch.csv':'orders.csv');
+ reload()
+}
+$('data').addEventListener('input',reload);
+$('sample').onclick=()=>{if(!$('data').value||$('data').value===demo||confirm(en?'Replace the current table with the sample?':'현재 표를 예시로 바꿀까요?')){$('data').value=demo;reload()}};
+$('reset').onclick=()=>{$('data').value='';reload()};
+$('lang').onclick=()=>{en=1-en;paint()};
+$('side').onchange=paint;
+for(const sel of selectors)sel.onchange=review;
+$('confirm').onchange=()=>{$('download').disabled=!ready||!$('confirm').checked};
+$('download').onclick=()=>{
+ if(!ready||!$('confirm').checked)return;
+ const f=ready.side==='ship'?'dispatch.csv':'orders.csv',url=URL.createObjectURL(new Blob(['\uFEFF',csv(ready.r.rows)],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download=f;a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);
+};
+paint();
+</script></body></html>
