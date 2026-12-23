@@ -1,0 +1,343 @@
+<!doctype html>
+<!--
+MIT License
+Copyright (c) 2026 Eugene Tools
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>합계 뒤 오출고 찾기 - Eugene Tools</title>
+<meta name="description" content="발주수량과 출고수량이 한 표에 있을 때, 합계에 가려진 품목별 부족과 초과를 찾는 무료 도구">
+<style>
+:root{--ink:#18233a;--soft:#53607a;--paper:#fff;--desk:#e7ecf3;--line:#c3cede;--order:#1d3f9a;--ship:#b92a36;--mark:#ffe56b;--ok:#2d6a4a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--desk);color:var(--ink);font:16px/1.6 Pretendard,"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+main{max-width:1080px;margin:0 auto;padding:28px 20px 56px}
+h1{font-size:clamp(1.6rem,4.5vw,2.3rem);line-height:1.25;margin:0 0 8px;letter-spacing:-.02em}
+h2{font-size:1.15rem;margin:0 0 10px}
+p{margin:0 0 12px;max-width:68ch}
+.sheet{background:var(--paper);border:1px solid var(--line);border-top:4px solid var(--order);padding:20px;margin-top:20px}
+.sheet.out{border-top-color:var(--ship)}
+label{font-weight:600}
+textarea{display:block;width:100%;height:190px;margin:8px 0 12px;padding:10px;border:1px solid #8895ad;border-radius:3px;font:14px/1.5 Consolas,"D2Coding","Noto Sans Mono CJK KR",monospace;color:var(--ink);white-space:pre;overflow:auto;tab-size:14}
+button,.file{font:inherit;font-weight:600;padding:9px 16px;border:1px solid var(--order);border-radius:3px;background:#fff;color:var(--order);cursor:pointer;display:inline-block}
+button.main{background:var(--order);color:#fff}
+button:hover,.file:hover{background:#edf1fa}button.main:hover{background:#163076}
+button:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible+.file{outline:3px solid #f0a500;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cols{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}
+.cols label{font-size:.9rem}
+select{display:block;width:100%;margin-top:4px;padding:8px;font:inherit;border:1px solid #8895ad;border-radius:3px;background:#fff;color:var(--ink)}
+.hide{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+[hidden]{display:none!important}
+#msg{min-height:1.6em;margin:10px 0 0;font-weight:600}#msg.bad{color:var(--ship)}
+.say{font-size:clamp(1.15rem,3vw,1.5rem);line-height:1.45;font-weight:700;margin-bottom:6px}
+.say mark{background:linear-gradient(transparent 55%,var(--mark) 55%);color:inherit}
+.wide{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.94rem}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{font-size:.86rem;color:var(--soft);border-bottom:2px solid var(--ink)}
+.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.diff td{background:#fff9dc}
+.short{color:var(--ship);font-weight:700}.over{color:var(--order);font-weight:700}.same{color:var(--ok)}
+.bars{display:grid;grid-template-columns:auto 1fr 1fr auto;gap:6px 10px;align-items:center;margin:14px 0 6px;font-variant-numeric:tabular-nums}
+.bars .h{font-size:.86rem;color:var(--soft)}
+.bar{display:flex;align-items:center;gap:6px;height:26px;white-space:nowrap;min-width:0}.bar span{flex:none}
+.bar.l{justify-content:flex-end;border-right:2px solid var(--ink);margin-right:-5px;padding-right:0}
+.bar.r{margin-left:-5px}.bar i{flex:0 1 auto}
+.bar i{display:block;height:18px;min-width:2px}.bar.l i{background:var(--ship)}.bar.r i{background:var(--order)}
+ul{margin:0;padding-left:20px}li{margin-bottom:6px}
+.sheet h2{margin-top:30px}.sheet>h2:first-child{margin-top:0}
+footer{margin-top:24px;font-size:.92rem;color:var(--soft)}footer a,main a{color:var(--order)}
+details{margin-top:10px}summary{cursor:pointer;font-weight:600}
+pre{white-space:pre-wrap;font-size:.8rem}
+@media(max-width:640px){main{padding:20px 14px 40px}.sheet{padding:16px 14px}.cols{grid-template-columns:1fr 1fr}table{font-size:.86rem}th,td{padding:7px 4px}th{font-size:.78rem}}
+@media print{body{background:#fff}.noprint{display:none}.sheet{border:0;padding:0}}
+</style>
+</head>
+<body>
+<main>
+<h1>합계 뒤 오출고 찾기</h1>
+<p>발주수량과 출고수량이 한 표에 나란히 있을 때 씁니다. 총합이 비슷해서 지나친 품목별 부족과 초과를 주문마다 찾아 줍니다.</p>
+<p>입력한 내용은 이 브라우저 안에서만 계산하며, 저장하거나 전송하지 않습니다.</p>
+
+<section class="sheet noprint" aria-labelledby="in">
+<h2 id="in">표 넣기</h2>
+<label for="src">엑셀에서 제목 줄까지 복사해 붙여 넣으세요</label>
+<textarea id="src" spellcheck="false" placeholder="주문번호	품목코드	발주수량	출고수량"></textarea>
+<div class="row">
+<button type="button" class="main" id="run">검사하기</button>
+<button type="button" id="demo">가상 예시로 시험하기</button>
+<input type="file" id="file" class="hide" accept=".csv,.tsv,.txt"><label for="file" class="file">CSV 파일 열기</label>
+<button type="button" id="clear">비우기</button>
+</div>
+<div class="cols" id="cols" hidden>
+<label>주문번호 열<select id="c0"></select></label>
+<label>품목코드 열<select id="c1"></select></label>
+<label>발주수량 열<select id="c2"></select></label>
+<label>출고수량 열<select id="c3"></select></label>
+</div>
+<p id="msg" role="status" aria-live="polite"></p>
+</section>
+
+<section class="sheet out" id="out" hidden aria-labelledby="res">
+<h2 id="res" tabindex="-1">검사 결과</h2>
+<p class="say" id="say"></p>
+<p id="sub"></p>
+<div class="row noprint"><button type="button" id="copy">결과 복사</button><button type="button" id="save">다른 줄 CSV 저장</button><button type="button" id="print">인쇄</button></div>
+
+<div id="orders"><h2>주문별로 가려진 차이</h2>
+<p>왼쪽은 덜 나간 수량, 오른쪽은 더 나간 수량입니다. 합계만 보면 두 쪽이 서로 지워집니다.</p>
+<div class="bars" id="bars"></div></div>
+
+<div id="swaps"><h2>서로 바뀌었을 수 있는 품목</h2><ul id="swapList"></ul></div>
+
+<div id="issues"><h2>먼저 확인할 줄</h2><ul id="issueList"></ul></div>
+
+<h2>품목별 내역</h2>
+<p class="noprint"><label><input type="checkbox" id="all"> 일치하는 줄도 보기</label></p>
+<div class="wide"><table><thead><tr><th>줄</th><th>주문번호</th><th>품목코드</th><th class="n">발주</th><th class="n">출고</th><th class="n">차이</th><th>판단</th></tr></thead><tbody id="body"></tbody></table></div>
+</section>
+
+<footer>
+<p>이 도구는 수량 차이만 계산합니다. 바뀐 원인은 실물과 전표로 확인하세요. 반품처럼 음수인 수량과 칸 수가 맞지 않는 줄은 계산에서 빼고 따로 알려 줍니다.</p>
+<p>쉼표로 나눈 CSV에서는 1,200 같은 천 단위 쉼표를 지우거나 "1,200"처럼 큰따옴표로 묶어 주세요.</p>
+<p>발주표와 출고표가 서로 다른 파일이라면 열을 골라 두 표를 비교하는 유료 도구도 있습니다. <a href="https://kyouj.gumroad.com/l/eugene-dispatch-check?utm_source=order_lab&amp;utm_medium=tool&amp;utm_campaign=gum109&amp;utm_content=tool109v2" target="_blank" rel="noopener">출고 대조 도구 보기, 19달러</a> (Eugene Tools의 자사 상품)</p>
+<details><summary>MIT 라이선스로 자유롭게 쓸 수 있습니다</summary><p>Copyright (c) 2026 Eugene Tools. 저작권 표시와 라이선스 문구를 남기면 수정, 배포, 상업적 이용이 가능합니다. 보증은 제공하지 않습니다. 전문은 이 파일의 맨 위에 있습니다.</p></details>
+</footer>
+</main>
+<script>
+"use strict";
+var Check109=(function(){
+  var MAX_ROWS=5000,SCALE=1000;
+  function tidy(v){return String(v==null?"":v).normalize("NFKC").replace(/[\u200b\ufeff]/g,"").replace(/\s+/g," ").trim();}
+  function parse(text){
+    text=String(text).replace(/^\ufeff/,"").replace(/\r\n?/g,"\n");
+    var first=text.split("\n").find(function(x){return x.trim();})||"";
+    var d=first.indexOf("\t")>=0?"\t":first.indexOf(",")>=0?",":first.indexOf(";")>=0?";":"\t";
+    var rows=[],row=[],cell="",q=false,closed=false,i,c;
+    for(i=0;i<text.length;i++){c=text[i];
+      if(q){if(c==='"'){if(text[i+1]==='"'){cell+='"';i++;}else{q=false;closed=true;}}else cell+=c;}
+      else if(c===d){row.push(cell);cell="";closed=false;}
+      else if(c==="\n"){row.push(cell);rows.push(row);row=[];cell="";closed=false;}
+      else if(closed){if(c!==" ")return {rows:[],badQuote:rows.length+1};}
+      else if(c==='"'&&cell==="")q=true;
+      else cell+=c;}
+    if(cell!==""||row.length||q||closed){row.push(cell);rows.push(row);}
+    return {rows:rows,openQuote:q};
+  }
+  function guess(head){
+    var h=head.map(function(x){return tidy(x).toLowerCase().replace(/\s/g,"");}),used={};
+    function pick(list){
+      for(var a=0;a<list.length;a++){
+        var match=-1;
+        for(var i=0;i<h.length;i++)if(!used[i]&&list[a].test(h[i])){
+          if(match!==-1)return -1;
+          match=i;
+        }
+        if(match!==-1){used[match]=1;return match;}
+      }
+      return -1;
+    }
+    var ship=pick([/^출고수량$/,/출고.*(수량|개수)|(수량|개수).*출고/,/^출고$|shipped|납품수량/]);
+    var ord=pick([/^(발주|주문)수량$/,/(발주|주문).*(수량|개수)/,/^발주$|ordered/]);
+    var no=pick([/^(주문|발주)번호$/,/(주문|발주|전표).*(번호|no)/,/orderno|orderid|^order$/]);
+    var sku=pick([/^품목코드$/,/(품목|상품|제품).*코드|^sku$|^품번$/,/품목|품명|상품|제품|item|코드/]);
+    return [no,sku,ord,ship];
+  }
+  function qty(v){
+    var s=tidy(v);
+    if(s==="")return {bad:"비어 있음"};
+    if(/^-/.test(s)||/^\(.*\)$/.test(s))return {bad:"음수"};
+    if(!/^(\d+|\d{1,3}(,\d{3})+)(\.\d{1,3})?$/.test(s))return {bad:"숫자가 아님"};
+    var n=Math.round(Number(s.replace(/,/g,""))*SCALE);
+    return Number.isSafeInteger(n)&&n<=1e12?{n:n}:{bad:"너무 큰 수"};
+  }
+  function check(rows,map,at){
+    at=at||0;
+    var lines=[],issues=[],seen=new Map(),loose=new Map(),orders=new Map(),r,i,width=rows[0].length;
+    for(i=1;i<rows.length;i++){
+      r=rows[i];if(!r.some(function(x){return tidy(x);}))continue;
+      if(lines.length>=MAX_ROWS)throw new Error("한 번에 "+MAX_ROWS.toLocaleString()+"줄까지 검사합니다. 표를 나눠 넣어 주세요.");
+      // A split or missing cell shifts every later value, so nothing in the row can be trusted.
+      if(r.length!==width){
+        var w="칸 수가 제목 줄과 다름(제목 "+width+"칸, 이 줄 "+r.length+"칸)";
+        issues.push({kind:"width",line:i+1+at,text:(i+1+at)+"번째 줄: "+w+". "+(r.length>width?"1,200처럼 따옴표 없는 쉼표가 칸을 나눴는지":"빠진 칸이 있는지")+" 확인하세요. 계산에서 뺐습니다."});
+        lines.push({line:i+1+at,no:"확인 필요",sku:"",o:undefined,s:undefined,skip:true,why:[w]});continue;
+      }
+      var no=tidy(r[map[0]]),sku=tidy(r[map[1]]),o=qty(r[map[2]]),s=qty(r[map[3]]),why=[];
+      if(!no)why.push("주문번호가 비어 있음");if(!sku)why.push("품목코드가 비어 있음");
+      if(o.bad)why.push("발주수량이 "+o.bad);if(s.bad)why.push("출고수량이 "+s.bad);
+      var L={line:i+1+at,no:no,sku:sku,o:o.n,s:s.n,skip:why.length>0,why:why};
+      if(L.skip)issues.push({kind:"skip",line:L.line,text:L.line+"번째 줄 "+(no||"주문번호 없음")+" "+(sku||"품목 없음")+": "+why.join(", ")+". 계산에서 뺐습니다."});
+      else L.d=L.s-L.o;
+      lines.push(L);
+      if(no&&sku){
+        var k=JSON.stringify([no.toUpperCase(),sku.toUpperCase()]);
+        if(seen.has(k))seen.get(k).push(L);else seen.set(k,[L]);
+        var z=JSON.stringify([bare(no),bare(sku)]);
+        if(!loose.has(z))loose.set(z,new Map());loose.get(z).set(k,L);
+      }
+    }
+    seen.forEach(function(a){
+      if(a.length<2)return;
+      var kept=a.filter(function(x){return !x.skip;}).length;
+      issues.push({kind:"dup",line:a[0].line,text:a[0].no+" "+a[0].sku+" 항목이 "+a.map(function(x){return x.line;}).join(", ")+"번째 줄에 중복됩니다. "+a.length+"줄 중 "+kept+"줄을 계산하고 "+(a.length-kept)+"줄을 제외했습니다. 분할 출고인지 이중 입력인지 확인하세요."});
+    });
+    loose.forEach(function(m){if(m.size>1){var a=Array.from(m.values());issues.push({kind:"near",line:a[0].line,text:a[0].no+": "+a.map(function(x){return "‘"+x.sku+"’("+x.line+"번째 줄)";}).join(", ")+"은 띄어쓰기나 기호만 다릅니다. 같은 품목이면 코드를 맞춘 뒤 다시 검사하세요."});}});
+    var T={o:0,s:0,short:0,over:0,hidden:0,diff:0,used:0,skipped:0};
+    lines.forEach(function(L){
+      if(L.skip){T.skipped++;return;}
+      T.used++;T.o+=L.o;T.s+=L.s;if(L.d)T.diff++;
+      var k=L.no.toUpperCase();if(!orders.has(k))orders.set(k,{no:L.no,short:0,over:0,a:[],b:[]});
+      var O=orders.get(k);
+      if(L.d<0){O.short-=L.d;T.short-=L.d;O.a.push(L);}if(L.d>0){O.over+=L.d;T.over+=L.d;O.b.push(L);}
+    });
+    var swaps=[],list=[];
+    orders.forEach(function(O){
+      O.hidden=Math.min(O.short,O.over);T.hidden+=O.hidden;if(O.short||O.over)list.push(O);
+      O.a.forEach(function(x){
+        var m=O.b.filter(function(y){return y.d===-x.d&&bare(y.sku)!==bare(x.sku);}),n=O.a.filter(function(y){return y.d===x.d;});
+        if(m.length)swaps.push({no:O.no,from:x,to:m,sure:m.length===1&&n.length===1});
+      });
+    });
+    issues.sort(function(a,b){return a.line-b.line;});
+    return {lines:lines,issues:issues,orders:list,swaps:swaps,total:T};
+  }
+  function bare(v){return v.toUpperCase().replace(/[^0-9A-Z가-힣]/g,"");}
+  function show(n){return (n/SCALE).toLocaleString("ko-KR",{maximumFractionDigits:3});}
+  function sign(n){return n>0?"+"+show(n):n<0?"-"+show(-n):"0";}
+  function verdict(L){return L.skip?"확인 필요":L.d===0?"일치":L.o===0?"발주 없음":L.s===0?"미출고":L.d<0?"부족":"초과";}
+  function csv(res){
+    function c(v){v=String(v);if(/^[=+\-@\t]/.test(v)&&!/^[+-]?[\d,.]+$/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"';}
+    var out=[["줄","주문번호","품목코드","발주수량","출고수량","차이","판단"]];
+    res.lines.forEach(function(L){if(L.skip||L.d)out.push([L.line,L.no,L.sku,L.skip?"":L.o/SCALE,L.skip?"":L.s/SCALE,L.skip?"":L.d/SCALE,L.skip?L.why.join(" / "):verdict(L)]);});
+    return "\ufeff"+out.map(function(r){return r.map(c).join(",");}).join("\r\n");
+  }
+  function summary(res){
+    var t=res.total,net=t.s-t.o;
+    if(!t.used)return ["계산할 수 있는 줄이 없습니다.","아래 확인할 줄을 고친 뒤 다시 검사하세요."];
+    var a=!t.diff?(t.skipped?"계산한 줄은 모두 같지만, 확인할 줄이 "+t.skipped.toLocaleString()+"개 남았습니다.":"품목별 수량이 모두 같습니다."):
+      "합계 차이는 "+show(Math.abs(net))+"개인데, 품목별로는 "+show(t.short)+"개가 덜 나가고 "+show(t.over)+"개가 더 나갔습니다.";
+    var b="발주 "+show(t.o)+", 출고 "+show(t.s)+". "+t.used.toLocaleString()+"줄을 계산했고 그중 "+t.diff.toLocaleString()+"줄이 다릅니다."+(t.skipped?" "+t.skipped+"줄은 값을 확인해야 해서 뺐습니다.":"");
+    return [a,b];
+  }
+  return {parse:parse,guess:guess,check:check,show:show,sign:sign,verdict:verdict,csv:csv,summary:summary,tidy:tidy};
+})();
+(function(){
+  var $=function(id){return document.getElementById(id);},C=Check109,last=null,headKey="",loading=0;
+  var DEMO=["주문번호\t품목코드\t품명\t발주수량\t출고수량",
+    "H-1201\tCUP-W\t머그컵 흰색\t48\t42","H-1201\tCUP-N\t머그컵 남색\t36\t42","H-1201\tTRY-S\t쟁반 소\t20\t20",
+    "H-1202\tTWL-G\t수건 회색\t60\t60","H-1202\tTWL-B\t수건 베이지\t40\t25","H-1202\tTWL-K\t수건 카키\t30\t45",
+    "H-1203\tBSK-M\t바구니 중\t15\t15","H-1203\tBSK-M\t바구니 중\t15\t15",
+    "H-1204\tHNG-10\t옷걸이 10개입\t25\t","H-1204\tHNG-20\t옷걸이 20개입\t10\t10",
+    "H-1205\tMAT-1\t발매트\t12\t10","H-1205\tMAT-2\t욕실매트\t8\t8",
+    "H-1206\tBOX-S\t수납함 소\t18\t0","H-1206\tBOX S\t수납함 소\t0\t18"].join("\n");
+  function msg(t,bad){$("msg").textContent=t;$("msg").className=bad?"bad":"";}
+  function el(tag,text,cls){var e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e;}
+  function fill(head){
+    var key=JSON.stringify(head);if(key===headKey)return;headKey=key;
+    var g=C.guess(head);
+    for(var i=0;i<4;i++){var s=$("c"+i);s.replaceChildren(new Option("열 선택",""));head.forEach(function(h,j){s.add(new Option((j+1)+"열 · "+(C.tidy(h)||"제목 없음"),j));});s.value=g[i]<0?"":String(g[i]);}
+  }
+  function run(){
+    $("out").hidden=true;last=null;
+    var p=C.parse($("src").value),at=p.rows.findIndex(function(r){return r.some(function(x){return C.tidy(x);});});
+    if(p.badQuote){msg(p.badQuote+"번째 줄의 닫는 큰따옴표 뒤에 다른 문자가 있습니다. 구분 기호를 확인하세요.",true);return;}
+    if(p.openQuote){msg("큰따옴표가 닫히지 않은 칸이 있습니다. 원본을 확인해 주세요.",true);return;}
+    if(at<0){msg("표를 붙여 넣거나 가상 예시로 시험해 보세요.",true);$("cols").hidden=true;headKey="";return;}
+    // Keep line numbers equal to the pasted text by blanking the rows above the header.
+    var rows=p.rows.slice(at);fill(rows[0]);$("cols").hidden=false;
+    var map=[0,1,2,3].map(function(i){return $("c"+i).value;});
+    if(map.indexOf("")>=0){msg("제목이 겹치거나 자동으로 고를 수 없는 열이 있습니다. 열 번호와 제목을 확인해 직접 고른 뒤 다시 검사하세요.",true);$("c"+map.indexOf("")).focus();return;}
+    map=map.map(Number);
+    if(new Set(map).size<4){msg("같은 열을 두 번 골랐습니다. 네 열을 서로 다르게 골라 주세요.",true);return;}
+    if(rows.length<2){msg("제목 줄 아래에 내용이 없습니다.",true);return;}
+    try{last=C.check(rows,map,at);}catch(e){msg(e.message,true);return;}
+    if(!last.lines.length){last=null;msg("제목 줄 아래에 내용이 없습니다.",true);return;}
+    msg("검사를 마쳤습니다.");render();$("out").hidden=false;$("res").focus({preventScroll:true});$("out").scrollIntoView({block:"start"});
+  }
+  function table(){
+    var b=$("body");b.replaceChildren();var any=false;
+    last.lines.forEach(function(L){
+      if(!L.skip&&!L.d&&!$("all").checked)return;any=true;
+      var tr=el("tr",null,L.skip||L.d?"diff":""),v=C.verdict(L);
+      [L.line,L.no,L.sku].forEach(function(x){tr.append(el("td",x));});
+      tr.append(el("td",L.o==null?"?":C.show(L.o),"n"),el("td",L.s==null?"?":C.show(L.s),"n"),
+        el("td",L.skip?"":C.sign(L.d),"n "+(L.d<0?"short":L.d>0?"over":"")),el("td",v,L.skip?"":L.d<0?"short":L.d>0?"over":"same"));
+      b.append(tr);
+    });
+    if(!any){var tr=el("tr"),td=el("td","다른 줄이 없습니다.");td.colSpan=7;tr.append(td);b.append(tr);}
+  }
+  function render(){
+    var s=C.summary(last),t=last.total;
+    $("say").replaceChildren(t.diff?el("mark",s[0]):document.createTextNode(s[0]));$("sub").textContent=s[1];
+    var bars=$("bars");bars.replaceChildren(el("span","주문번호","h"),el("span","부족","h n"),el("span","초과","h"),el("span","합계 차이","h n"));
+    var top=1;last.orders.forEach(function(O){top=Math.max(top,O.short,O.over);});
+    last.orders.slice(0,50).forEach(function(O){
+      function bar(n,side){var d=el("div",null,"bar "+side),i=el("i"),x=el("span",n?C.show(n):"0");i.style.width=(n/top*78)+"%";if(!n){i.style.display="none";x.style.padding="0 5px";}d.append.apply(d,side==="l"?[x,i]:[i,x]);return d;}
+      bars.append(el("span",O.no),bar(O.short,"l"),bar(O.over,"r"),el("span",C.sign(O.over-O.short),"n"));
+    });
+    $("orders").hidden=!last.orders.length;
+    var sw=$("swapList");sw.replaceChildren();
+    last.swaps.slice(0,100).forEach(function(w){sw.append(el("li",w.no+": "+w.from.sku+" "+C.sign(w.from.d)+", "+w.to.map(function(y){return y.sku+" "+C.sign(y.d);}).join(" 또는 ")+(w.sure?". 모자란 수와 남은 수가 같습니다.":". 같은 수량이 여러 개라 하나로 좁힐 수 없습니다.")));});
+    $("swaps").hidden=!last.swaps.length;
+    var li=$("issueList");li.replaceChildren();last.issues.slice(0,200).forEach(function(x){li.append(el("li",x.text));});
+    $("issues").hidden=!last.issues.length;table();
+  }
+  function stale(){
+    loading++;                                    // a file still being read must not overwrite this edit
+    if(!last&&$("out").hidden)return;
+    last=null;$("out").hidden=true;msg("내용이 바뀌어 이전 결과를 지웠습니다. 다시 검사하세요.",true);
+  }
+  $("src").addEventListener("input",stale);
+  for(var ci=0;ci<4;ci++)$("c"+ci).addEventListener("change",stale);
+  $("run").onclick=run;
+  $("demo").onclick=function(){loading++;$("src").value=DEMO;headKey="";run();msg("모두 지어낸 예시입니다. 표의 숫자를 바꾸고 다시 검사해 보세요.");};
+  $("clear").onclick=function(){loading++;$("src").value="";$("file").value="";$("out").hidden=true;$("cols").hidden=true;headKey="";last=null;msg("입력과 결과를 지웠습니다.");$("src").focus();};
+  $("all").onchange=function(){if(last)table();};
+  $("print").onclick=function(){window.print();};
+  $("copy").onclick=function(){
+    if(!last)return;var s=C.summary(last),t=s.join("\n")+"\n"+last.lines.filter(function(L){return L.skip||L.d;}).map(function(L){return L.line+"번째 줄 "+L.no+" "+L.sku+": "+(L.skip?L.why.join(", "):"발주 "+C.show(L.o)+", 출고 "+C.show(L.s)+", "+C.sign(L.d)+" "+C.verdict(L));}).join("\n");
+    var done=function(){msg("결과를 복사했습니다.");$("copy").textContent="복사했습니다";setTimeout(function(){$("copy").textContent="결과 복사";},2000);};
+    var old=function(){var a=el("textarea");a.value=t;a.style.position="fixed";a.style.opacity="0";document.body.append(a);a.select();var ok=false;try{ok=document.execCommand("copy");}catch(e){}a.remove();if(ok)done();else $("copy").textContent="복사하지 못했습니다";};
+    if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(t).then(done,old);else old();
+  };
+  $("save").onclick=function(){
+    if(!last)return;var u=URL.createObjectURL(new Blob([C.csv(last)],{type:"text/csv;charset=utf-8"})),a=el("a");a.href=u;a.download="다른줄_확인.csv";document.body.append(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u);},1000);
+  };
+  $("file").onchange=function(){
+    var f=this.files[0];if(!f)return;
+    stale();var turn=loading;this.value="";
+    if(f.size>2e6){msg("2MB 이하의 CSV 파일을 골라 주세요.",true);return;}
+    f.arrayBuffer().then(function(b){
+      if(turn!==loading)return;
+      var t;try{t=new TextDecoder("utf-8",{fatal:true}).decode(b);}catch(e){t=new TextDecoder("euc-kr").decode(b);}
+      if(t.indexOf("\u0000")>=0||t.slice(0,2)==="PK"){msg("엑셀 파일은 열 수 없습니다. 엑셀에서 표를 복사해 붙여 넣으세요.",true);return;}
+      $("src").value=t;headKey="";run();
+    },function(){if(turn===loading)msg("파일을 읽지 못했습니다. 다시 골라 주세요.",true);});
+  };
+})();
+</script>
+</body>
+</html>
