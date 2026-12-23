@@ -2,6 +2,18 @@
 
 주문·출고 수량 대조 도구 · Local order and dispatch checks · Python 3.10+ · MIT
 
+**발주 12개, 출고도 12개. 그대로 보내도 될까요?**
+
+[한국어 무료 체험판 열기](examples/dispatch-ko.html) · [우리 회사 양식으로 엑셀 제작 문의하기 · 크몽](https://kmong.com/gig/967362)
+
+1. 체험판 파일 화면 오른쪽 위에서 **Download raw file**(↓)을 눌러 `dispatch-ko.html`을 저장하세요. [HTML 원본](https://raw.githubusercontent.com/eugene000517/dispatch-check-lite/refs/heads/main/examples/dispatch-ko.html)을 우클릭해 **다른 이름으로 링크 저장**을 선택해도 됩니다.
+2. PC에서 저장한 파일을 더블클릭하고 **주문별 차이 찾기**를 누르세요. 합계가 같아도 발주번호와 순번을 함께 보면 두 줄에서 차이가 납니다.
+3. 화면에 나온 실물 확인 수량에 맞춰 **−**와 **+**로 출고 수량을 고쳐 보세요. 세 줄이 모두 맞으면 납품표가 열립니다.
+
+가상 주문 세 줄로만 실습합니다. Excel이나 Python 설치 없이 오프라인으로 작동합니다. 실제 파일은 불러오지 않습니다. 맞춤 엑셀 제작은 별도 유료 서비스입니다. 문의할 때는 원본과 개인정보를 빼고 열 이름과 가상 예시만 보내 주세요.
+
+---
+
 **[티셔츠 20장 실습 · Try the 20-shirt puzzle](examples/shirts/)**　주문별 합계와 사이즈별 합계가 모두 맞는데 어떤 주문을 다시 봐야 할까요? Check three orders here on GitHub. Reveal the answer or download the offline demo.
 
 **The grand total can be right while two SKUs are wrong.** This small command-line tool checks each order and SKU, then shows the source lines behind mismatches and repeated entries. No dependencies outside the Python standard library. There is no sign-up or network request.

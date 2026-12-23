@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="x-dns-prefetch-control" content="off">
+  <meta name="referrer" content="no-referrer">
+  <title>합계가 같아도 | 엑셀 발주·출고 대조 무료 체험</title>
+  <style>
+    :root {
+      --ink: #112e31;
+      --green: #00634d;
+      --marker: #d3f764;
+      --paper: #f8f8f1;
+      --rule: #d6ded8;
+      --muted: #506665;
+      --plus: #a13a12;
+      --minus: #1753a9;
+    }
+    * { box-sizing: border-box }
+    [hidden] { display: none !important }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--paper);
+      font: 16px/1.6 "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+      letter-spacing: -.035em;
+      font-variant-numeric: tabular-nums;
+    }
+    h1, h2, h3, p, dl, dd { margin: 0 }
+    button, a { font: inherit; letter-spacing: inherit; color: inherit; touch-action: manipulation }
+    button { cursor: pointer; border: 0; background: transparent; padding: 0 }
+    button:disabled { cursor: default; opacity: .32 }
+    :focus-visible { outline: 3px solid #2264e6; outline-offset: 3px }
+    .page { width: min(94%, 890px); margin: auto }
+    .masthead, .hero, .sheet-title, .guide, .offer-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 14px
+    }
+    .masthead { padding: 20px 0 15px; border-bottom: 2px solid; font-size: 15px; font-weight: 800 }
+    .masthead b { display: flex; gap: 9px; align-items: center }
+    .mark { width: 22px; height: 22px; background: var(--green); display: grid; grid-template-columns: 6px 1fr; gap: 2px; padding: 3px }
+    .mark i { background: white }
+    .mark i:nth-child(2) { background: var(--marker) }
+    .masthead span { color: var(--green) }
+    .hero { padding: 32px 0 30px; gap: 0 }
+    h1 { font-size: clamp(36px, 5.9vw, 57px); line-height: 1.15; letter-spacing: -.072em; font-weight: 900 }
+    h1 span { background: linear-gradient(transparent 68%, var(--marker) 68% 95%, transparent 95%) }
+    .hero p { color: var(--muted); margin-top: 15px; font-size: 17px }
+    .parcels { width: 29%; max-width: 245px; flex: none }
+    .sheet { background: white; border: 1px solid var(--ink); box-shadow: 4px 5px 0 #dfe6d7; border-radius: 12px; overflow: hidden }
+    .sheet-title { border-bottom: 1px solid var(--rule); padding: 6px 24px }
+    h2 { font-size: 21px; line-height: 1.35; font-weight: 800; letter-spacing: -.055em }
+    .sheet-title h2 { font-size: 17px }
+    #reset { min-height: 44px; color: var(--muted); font-size: 14px; font-weight: 700 }
+    #reset:hover { text-decoration: underline }
+    .totals { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; text-align: center; padding: 16px 0 }
+    .amount { display: flex; justify-content: center; align-items: center; gap: 18px; font-weight: 700; color: var(--muted) }
+    .number { font: 800 44px/1.15 Arial, sans-serif; color: var(--ink); letter-spacing: -.045em }
+    .number small { font: 700 18px/1.2 "Malgun Gothic", sans-serif; margin-left: 4px }
+    #relation { font: 700 29px/1 Arial, sans-serif; border-radius: 50%; width: 42px; height: 42px; display: grid; place-items: center; background: var(--marker) }
+    #relation.different { background: #ffead9; color: var(--plus) }
+    .guide { border-block: 1px solid var(--rule); padding: 15px 24px; background: #f3f6ef; min-height: 88px }
+    .guide:focus { outline: none }
+    .guide strong { display: block; font-size: 17px; font-weight: 800 }
+    .guide p { color: var(--muted); font-size: 14px; margin-top: 3px }
+    .guide.hold { background: #fff6e9 }
+    .hold strong { color: #89320b }
+    .guide.done { background: #eefadc }
+    .done strong { color: var(--green) }
+    .action {
+      min-height: 48px; display: inline-flex; align-items: center; justify-content: space-between; gap: 24px;
+      padding: 12px 20px; border-radius: 6px; color: white; background: var(--green);
+      font-weight: 800; text-decoration: none; white-space: nowrap; line-height: 1.3;
+    }
+    .action:hover { background: var(--ink) }
+    .action span { font: 22px/1 Arial, sans-serif }
+    table { width: 100%; table-layout: fixed; border-collapse: collapse; text-align: center; line-height: 1.3 }
+    caption, .sr { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap }
+    col.item { width: 27% }
+    col.order { width: 17% }
+    col.ship { width: 32% }
+    thead th { color: var(--muted); font-size: 14px; padding: 13px 0; border-bottom: 1px solid var(--rule); font-weight: 700 }
+    tbody tr + tr { border-top: 1px solid var(--rule) }
+    tbody th, tbody td { padding: 11px 0; font-size: 20px; font-weight: 750 }
+    tbody th { font: 700 17px/1.3 Consolas, monospace; letter-spacing: 0 }
+    .key { display: inline-flex; align-items: center; gap: 5px }
+    .key b { display: inline-grid; place-items: center; color: white; background: var(--ink); border-radius: 4px; width: 23px; height: 23px }
+    .sku { margin-left: 10px; font-size: 14px; color: var(--muted); font-weight: 500 }
+    .stepper { display: grid; grid-template-columns: 1fr 38px 1fr; align-items: center; max-width: 146px; margin: auto }
+    .stepper button {
+      width: 100%; height: 44px; border-radius: 7px; color: var(--green); background: white;
+      border: 1px solid #9fbab1; font: 500 23px/1 Arial, sans-serif;
+    }
+    .stepper button:hover:enabled { border-color: var(--green); background: #e9f9cd }
+    .stepper button:active:enabled { background: var(--marker) }
+    .waiting .stepper button { visibility: hidden }
+    .result { font-size: 16px; color: var(--green) }
+    .result small { display: block; margin-top: 3px; font: 14px/1.2 Consolas, monospace; letter-spacing: -.025em }
+    .waiting .result { color: var(--muted); font-weight: 500 }
+    .over .result { color: var(--plus); background: #fff3ed }
+    .under .result { color: var(--minus); background: #eef5ff }
+    .formula { border-top: 1px solid var(--rule); color: var(--muted); font-size: 14px; text-align: center; padding: 11px 8px }
+    .formula strong { color: var(--ink); margin-right: 10px }
+    .preview { margin: 0 24px 21px; border: 1px solid #97b79a; border-radius: 6px; background: #f4fbec; padding: 14px }
+    .preview h3 { color: var(--green); font-size: 16px }
+    .preview table { margin-top: 10px }
+    .preview th, .preview td { padding: 7px 0; font-size: 14px }
+    .explain { font-size: 15px; padding: 18px 3px 0; color: var(--muted) }
+    .explain strong { color: var(--ink) }
+    .explain p + p { margin-top: 6px }
+    .offer { margin: 46px 0 16px; border-top: 2px solid var(--ink); padding-top: 22px }
+    .offer h2 { font-size: clamp(22px, 3.5vw, 30px) }
+    .price { color: var(--green); font-weight: 800; white-space: nowrap }
+    dl { margin: 18px 0 24px }
+    dl div { display: grid; grid-template-columns: 116px 1fr; gap: 12px; border-bottom: 1px solid var(--rule); padding: 12px 0; font-size: 15px }
+    dt { font-weight: 800 }
+    dd { color: var(--muted) }
+    .contact { padding: 24px; color: white; background: var(--ink); border-radius: 10px; display: flex; align-items: center; gap: 28px }
+    .contact h3 { font-size: 19px; margin-bottom: 6px }
+    .contact p { color: #dbebe6; font-size: 14px }
+    .contact p + p { margin-top: 6px }
+    .contact .action { background: var(--marker); color: var(--ink) }
+    .contact .action:hover { background: white }
+    footer { padding: 0 0 34px; font-size: 13px; color: var(--muted) }
+    @media (max-width: 710px) {
+      .hero { padding-block: 22px }
+      .hero p { font-size: 15px; margin-top: 10px }
+      .parcels { display: none }
+      .guide, .offer-head, .contact { flex-direction: column; align-items: stretch; gap: 10px }
+      .sheet-title { padding: 2px 14px }
+      .guide { padding: 13px 14px; min-height: 0 }
+      .guide strong { font-size: 16px }
+      .totals { padding: 10px 0 }
+      .amount { flex-direction: column; gap: 0; font-size: 13px }
+      .number { font-size: 32px }
+      .number small { font-size: 15px }
+      #relation { width: 32px; height: 32px; font-size: 24px }
+      .sku { display: block; font-size: 12px; margin: 3px 0 0 }
+      col.order { width: 13% }
+      col.ship { width: 37% }
+      thead th { padding: 12px 0; font-size: 13px }
+      tbody th, tbody td { padding: 9px 0; font-size: 18px }
+      tbody th { font-size: 15px }
+      .key b { width: 20px; height: 20px }
+      .stepper { grid-template-columns: 1fr 32px 1fr }
+      .result { font-size: 14px }
+      .result small { font-size: 12px }
+      .preview { margin: 0 10px 12px; padding: 10px }
+      .preview th, .preview td { font-size: 13px }
+      .explain { font-size: 14px }
+      .offer { margin-top: 30px }
+      dl { margin: 8px 0 20px }
+      dl div { grid-template-columns: 78px 1fr; gap: 8px; font-size: 14px }
+      .contact { padding: 18px; gap: 16px }
+      .masthead { padding-block: 13px 11px; font-size: 14px }
+    }
+    @media (max-width: 400px) {
+      .page { width: calc(100% - 20px) }
+      h1 { font-size: 9vw }
+      thead th, .formula { font-size: 12px }
+      .formula strong { margin-right: 6px }
+      .result { font-size: 13px }
+      .result small { font-size: 11px }
+      .sheet-title h2 { font-size: 15px }
+      .action { gap: 12px; padding-inline: 14px }
+      .stepper { grid-template-columns: 1fr 29px 1fr }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="masthead">
+      <b><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>엑셀 출고 검수</b>
+      <span>30초 무료 체험</span>
+    </header>
+    <section class="hero" aria-labelledby="title">
+      <div>
+        <h1 id="title"><span>합계는 같은데,</span><br>그대로 보내도 될까요?</h1>
+        <p>가상 주문 세 줄로 출고 전에 놓치기 쉬운 차이를 찾아보세요.</p>
+      </div>
+      <svg class="parcels" viewBox="0 0 260 160" fill="none" aria-hidden="true">
+        <g stroke="#112e31" stroke-width="2" stroke-linejoin="round">
+          <path d="M8 130H155M134 108H252" stroke-dasharray="4 5"/>
+          <g id="carton">
+            <path d="M21 71L81 45L145 71L84 98Z" fill="#fff"/>
+            <path d="M21 71V120L84 149V98Z" fill="#d3f764"/>
+            <path d="M84 98L145 71V121L84 149Z" fill="#ecf0df"/>
+            <path d="M46 60L108 87V104L120 99V82L58 55Z" fill="#112e31"/>
+            <path d="M33 108L66 123M33 115L55 125M95 131L110 125M126 117V108L130 112M126 108L122 115"/>
+          </g>
+          <g transform="translate(119 -25) scale(.86)">
+            <path d="M21 71L81 45L145 71L84 98Z" fill="#fff"/>
+            <path d="M21 71V120L84 149V98Z" fill="#fff"/>
+            <path d="M84 98L145 71V121L84 149Z" fill="#ecf0df"/>
+            <path d="M46 60L108 87V104L120 99V82L58 55Z" fill="#d3f764"/>
+            <path d="M33 108L66 123M33 115L55 125M95 131L110 125M126 117V108L130 112M126 108L122 115"/>
+          </g>
+          <path d="M48 43L36 31M63 36L58 18M34 53L16 49" stroke-width="3"/>
+        </g>
+      </svg>
+    </section>
+
+    <section class="sheet" aria-labelledby="sheet-title">
+      <div class="sheet-title">
+        <h2 id="sheet-title">발주·출고 대조표</h2>
+        <button type="button" id="reset"><span aria-hidden="true">↺</span> 처음부터</button>
+      </div>
+      <div class="totals">
+        <div class="amount">발주 합계 <span class="number"><span id="ordered-total">12</span><small>개</small></span></div>
+        <span id="relation" aria-hidden="true">=</span>
+        <div class="amount">출고 합계 <span class="number"><span id="shipped-total">12</span><small>개</small></span></div>
+      </div>
+      <noscript>체험을 진행하려면 자바스크립트를 켜고 다시 열어 주세요.</noscript>
+      <div id="guide" class="guide" tabindex="-1">
+        <div>
+          <strong id="status">발주번호와 순번을 함께 비교해 보세요.</strong>
+          <p id="hint">같은 발주번호라도 순번이 다르면 별개의 주문 행이에요.</p>
+        </div>
+        <button type="button" class="action" id="check">주문별 차이 찾기 <span aria-hidden="true">→</span></button>
+      </div>
+      <table>
+        <caption>가상 주문의 발주번호와 순번별 발주·출고 수량 비교, 단위는 개</caption>
+        <colgroup><col class="item"><col class="order"><col class="ship"><col></colgroup>
+        <thead><tr><th scope="col">발주번호 + 순번</th><th scope="col">발주</th><th scope="col">출고</th><th scope="col">차이</th></tr></thead>
+        <tbody id="lines" class="waiting"></tbody>
+      </table>
+      <p class="formula"><strong>차이 = 출고 − 발주</strong>＋ 초과　− 부족　0 일치</p>
+      <section class="preview" id="preview" hidden aria-labelledby="preview-title">
+        <h3 id="preview-title">납품표 미리보기 · 가상 예시</h3>
+        <table>
+          <caption>모든 수량이 맞을 때만 표시되는 납품표 예시</caption>
+          <thead><tr><th scope="col">발주번호</th><th scope="col">순번</th><th scope="col">품목코드</th><th scope="col">수량(EA)</th></tr></thead>
+          <tbody id="delivery"></tbody>
+        </table>
+      </section>
+      <p id="announce" role="status" aria-atomic="true" class="sr"></p>
+    </section>
+    <div class="explain">
+      <p id="lesson" hidden><strong>처음에 합계가 같았던 이유</strong>　EX01의 1번은 1개 초과, 2번은 1개 부족이었어요. 두 차이를 더하면 0이라서 총수량만 보면 놓치게 됩니다.</p>
+      <p>여기서는 가상 출고표만 바뀝니다. 실제 차이가 생기면 원본과 실물을 확인한 뒤 잘못 기록된 값만 고쳐 주세요.</p>
+    </div>
+
+    <section class="offer" aria-labelledby="offer-title">
+      <div class="offer-head">
+        <h2 id="offer-title">우리 회사 양식에 맞춘 엑셀 출고 검수</h2>
+        <p class="price">기본 290,000원 · 작업일 5일</p>
+      </div>
+      <dl>
+        <div><dt>제작 내용</dt><dd>수량 차이, 중복 순번, 품목코드 누락을 확인합니다. 보류된 행이 하나라도 있으면 납품표를 비워 둡니다. 편집 가능한 엑셀 파일과 가상 예시, 사용 안내를 드립니다.</dd></div>
+        <div><dt>기본 범위</dt><dd>납품처 1곳, 발주표와 출고표 각각 100행 이내, 내부코드와 납품처코드의 일대일 대응 100건 이내입니다. 처음 협의한 표기·배치 수정 1회를 포함합니다.</dd></div>
+        <div><dt>입력 조건</dt><dd>두 표에 공통으로 <strong>발주번호와 순번</strong>이 있어야 합니다. 수량은 EA 단위의 양의 정수입니다. 분할 출고는 같은 발주번호와 순번별로 미리 합산해 주세요.</dd></div>
+        <div><dt>제외 항목</dt><dd>단위 변환, 잔량 추적, ERP 연동, 자동 발송, 출고 승인은 기본 범위에 포함되지 않습니다.</dd></div>
+      </dl>
+      <div class="contact">
+        <div>
+          <h3>결제 전에 제작 가능 여부부터 확인하세요.</h3>
+          <p>사용 중인 Excel 버전, 원하는 결과표의 열 순서, 발주표·출고표·품목코드표의 열 이름과 가상 예시 3~5행씩을 크몽 메시지로 알려 주세요. 같은 주문에는 같은 가상 발주번호와 순번을 써 주세요.</p>
+          <p>원본 파일, 실제 거래처명, 개인정보, 회사 기밀은 보내지 마세요.</p>
+        </div>
+        <a class="action" href="https://kmong.com/gig/967362" target="_blank" rel="noopener noreferrer" aria-label="크몽 서비스에서 문의하기, 새 창 열기">크몽에서 문의하기 <span aria-hidden="true">↗</span></a>
+      </div>
+    </section>
+    <footer>체험은 인터넷 없이 작동하며 자료를 저장하거나 전송하지 않습니다. 문의 버튼을 누르면 크몽 서비스 페이지가 열립니다.</footer>
+  </main>
+  <script>
+    "use strict";
+    const byId = id => document.getElementById(id);
+    const orders = [
+      { id: "EX01", line: 1, code: "M-A", qty: 3 },
+      { id: "EX01", line: 2, code: "M-B", qty: 7 },
+      { id: "EX02", line: 1, code: "M-A", qty: 2 }
+    ];
+    const key = order => order.id + "/" + order.line;
+    const sample = new Map([["EX02/1", 2], ["EX01/2", 6], ["EX01/1", 4]]);
+    const total = orders.reduce((n, order) => n + order.qty, 0);
+    const guide = byId("guide"), check = byId("check"), lines = byId("lines");
+    const statusText = byId("status"), hint = byId("hint");
+    const intro = statusText.textContent, introHint = hint.textContent;
+    let checked = false;
+    let shipped = new Map(sample);
+
+    function element(tag, value, className) {
+      const node = document.createElement(tag);
+      if (value !== undefined) node.textContent = String(value);
+      if (className) node.className = className;
+      return node;
+    }
+
+    function adjustButton(order, amount) {
+      const button = element("button", amount < 0 ? "−" : "+");
+      button.type = "button";
+      const action = amount < 0 ? "줄이기" : "늘리기";
+      const name = order.id + " 순번 " + order.line;
+      button.setAttribute("aria-label", name + " 출고 1개 " + action);
+      button.addEventListener("click", () => {
+        if (!checked) return;
+        const next = shipped.get(key(order)) + amount;
+        if (next < 1 || next > 99) return;
+        shipped.set(key(order), next);
+        render(name + " 출고 " + next + "개. ");
+      });
+      return button;
+    }
+
+    const rows = orders.map(order => {
+      const tr = element("tr"), label = element("th"), pair = element("span", order.id, "key");
+      label.scope = "row";
+      pair.append(element("span", " 순번 ", "sr"), element("b", order.line));
+      label.append(pair, element("span", order.code, "sku"));
+      const out = element("td"), stepper = element("div", "", "stepper");
+      const minus = adjustButton(order, -1), plus = adjustButton(order, 1);
+      const value = element("span"), result = element("td", "", "result");
+      stepper.append(minus, value, plus);
+      out.append(stepper);
+      tr.append(label, element("td", order.qty), out, result);
+      lines.append(tr);
+      return { order, tr, minus, plus, value, result };
+    });
+
+    function render(action = "") {
+      let sum = 0, pending = 0;
+      lines.className = checked ? "" : "waiting";
+      for (const { order, tr, minus, plus, value, result } of rows) {
+        const qty = shipped.get(key(order));
+        const diff = qty - order.qty;
+        sum += qty;
+        if (diff !== 0) pending++;
+        value.textContent = qty;
+        minus.disabled = !checked || qty === 1;
+        plus.disabled = !checked || qty === 99;
+        tr.className = !checked || !diff ? "" : diff > 0 ? "over" : "under";
+        if (checked) {
+          const signed = diff > 0 ? "+" + diff : diff < 0 ? "−" + Math.abs(diff) : "0";
+          result.textContent = diff > 0 ? signed + " 초과" : diff < 0 ? signed + " 부족" : "일치";
+          result.append(element("small", qty + " − " + order.qty + " = " + signed));
+        } else {
+          result.textContent = "대조 전";
+        }
+      }
+      byId("ordered-total").textContent = total;
+      byId("shipped-total").textContent = sum;
+      byId("relation").textContent = sum === total ? "=" : "≠";
+      byId("relation").className = sum === total ? "" : "different";
+      check.hidden = checked;
+      byId("lesson").hidden = !checked;
+      const ready = checked && pending === 0;
+      guide.className = !checked ? "guide" : ready ? "guide done" : "guide hold";
+      statusText.textContent = !checked ? intro : ready ? "세 줄 모두 일치합니다. 납품표가 열렸어요." :
+        pending + "줄에 차이가 있어 납품표를 보류했어요.";
+      hint.textContent = !checked ? introHint : ready ? "아래에서 납품표를 확인하세요. 수량을 다시 바꾸면 차이가 있는 동안 표가 비워집니다." :
+        "창고에서 확인한 실제 수량은 위에서부터 3개, 7개, 2개예요. 출고 칸의 −와 +로 잘못 적힌 수량을 고쳐 보세요.";
+      const delivery = byId("delivery");
+      delivery.replaceChildren();
+      byId("preview").hidden = !ready;
+      if (ready) {
+        for (const order of orders) {
+          const row = element("tr");
+          for (const cell of [order.id, order.line, order.code, shipped.get(key(order))]) {
+            row.append(element("td", cell));
+          }
+          delivery.append(row);
+        }
+      }
+      byId("announce").textContent = action + "발주 " + total + "개, 출고 " + sum + "개. " + statusText.textContent;
+    }
+
+    check.addEventListener("click", () => {
+      checked = true;
+      render();
+      guide.focus({ preventScroll: true });
+    });
+    byId("reset").addEventListener("click", () => {
+      shipped = new Map(sample);
+      checked = false;
+      render("처음으로 돌아왔습니다. ");
+      check.focus({ preventScroll: true });
+    });
+    render();
+  </script>
+</body>
+<!--
+MIT License
+
+Copyright (c) 2026 Eugene Tools
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+</html>
